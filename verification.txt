@@ -1,0 +1,10 @@
+Scores: 3613 ordered pairs per rule, 2510 log support misses, 414 calibration identities
+Grid: 24828 position cases, 320 hedge cases, 736200 weighted evaluations, 840 certified maxima
+Markets: 6368 telescoping paths and 1360 three-depth comparisons
+j=0 exp(L)=32/17 exp(3A)=32768/4913
+j=1 exp(L)=96/35 exp(3A)=221184/42875
+j=2 exp(L)=32/9 exp(3A)=2048/729
+j=3 exp(L)=96/23 exp(3A)=13824/12167
+j=4 exp(L)=32/7 exp(3A)=128/343
+Optimal gap ticks at quarter weights: 4 3 2 1 0
+PASS

@@ -1,0 +1,645 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.04in,right=1.04in,top=1.03in,bottom=1.02in,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,pgfplots,fancyhdr}
+\usepackage{hyperref}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{162D46}
+\definecolor{sea}{HTML}{006B67}
+\definecolor{rust}{HTML}{AE472F}
+\hypersetup{colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+ pdftitle={Proper scores and the joint risk frontier of a discrete LMSR},pdfauthor={}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink} Proper scores and discrete prediction markets}
+\fancyhead[R]{\small\color{sea} Formal economics}
+\fancyfoot[C]{\small\thepage}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2.6pt}
+\setlength{\abovedisplayskip}{8pt}
+\setlength{\belowdisplayskip}{8pt}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{lem}[thm]{Lemma}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\D}{\Delta}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\key}[1]{\par\smallskip\noindent{\small\color{sea}\textbf{Lean}\quad #1}\par}
+\newcommand{\pg}[1]{\clearpage\section{#1}}
+\newcommand{\fig}[1]{\par\noindent{\small #1}\par}
+\begin{document}
+\thispagestyle{plain}
+\noindent{\color{sea}\small\bfseries PREDICTION MARKETS\quad /\quad FORMAL ECONOMICS}
+\par\vspace{10pt}
+\noindent{\color{ink}\LARGE\bfseries Proper scores and the joint risk frontier\\[4pt]
+of a discrete LMSR\par}
+\vspace{9pt}
+\noindent\textit{A finite-simplex analysis with kernel-checked proofs in Lean 4}
+\par\vspace{10pt}
+\noindent\textbf{Abstract.}
+A market maker's worst loss is the largest state-contingent gain on a trade. A trader
+who offsets the position at a second venue locks in a different amount.
+We compute the joint support function of these two quantities for the
+logarithmic market scoring rule (LMSR) when orders lie on a bounded grid
+and no external state price exceeds $1/m$. With $n$ states and $K+1$
+levels per security, only $K+1$ trades need be compared. Each holds one
+security at the limit, $m-1$ at a common lower or equal level, and the
+rest at zero. A conditional reweighting argument proves optimality even
+for asymmetric external prices. We derive exact depth and tick
+comparisons, including separate sharp bounds on both gains. We also
+formalize the regular finite-outcome Savage representation, a forecast
+decomposition and the conjugate construction linking scores to markets.
+The unrestricted LMSR loss is a supremum at finite inventory. We identify
+where its boundary value is attained.
+
+\section{Two risks on the same trade}
+Suppose a venue starts with uniform prices. A customer buys a vector of
+claims and simultaneously sells the same vector at posted external
+prices. The first venue sees a possible loss if the highest-paying state
+occurs. The customer sees a certain cash difference after settlement.
+A risk manager who substitutes the former for the latter implicitly
+allows the external price to concentrate on a single state. Diversified
+quotes can make that substitution very loose.
+
+The distinction matters even on a small grid. With six outcomes, four
+ticks per claim, tick size $\log 2$, unit depth and a price cap of $1/3$,
+the maximum possible venue loss is $\log(32/7)$. The largest locked-in
+profit is $\log(32/17)$. Buying one claim to its limit attains the first
+bound. Buying three to their limits attains the second. A trade that
+maximizes their equally weighted average leaves two claims exactly two
+ticks below the leader.
+
+We develop the model first, then derive the scoring and market identities
+that fix the signs and domains of the optimization. Sections 7--10 give
+the quantitative results. Section 11 returns to the example and describes
+an independent arithmetic check. All logarithms are natural.
+
+\pg{Trades, external quotes and the support problem}
+Let $I$ have $n\ge1$ elements and write $\D=\{p\ge0:\sum_i p_i=1\}$.
+A claim on $i$ pays one unit precisely in state $i$. For a cost function
+$C:\R^I\to\R$, a change from outstanding inventory $y$ to $x$ costs
+$C(x)-C(y)$. Write $C_b(x)=b\log\sum_j e^{x_j/b}$ for LMSR at depth
+$b>0$. Unless specified, the opening inventory is zero. Define
+\begin{align*}
+ L_i(x)&=x_i-C_b(x)+C_b(0),& L(x)&=\max_i L_i(x),\\
+ A(p,x)&=\ip{p}{x}-C_b(x)+C_b(0),&
+ J_\theta(p,x)&=(1-\theta)L(x)+\theta A(p,x).
+\end{align*}
+The maker's net loss in outcome $i$ equals $L_i$. Selling $x$ externally
+at $p$ generates $\ip{p}{x}-x_i$ after settlement, so the combined payoff
+is exactly $A$ in every state. A positive $A$ is an arbitrage across
+venues. With a subjective belief alone it is merely an expected gain.
+
+Assume immediate fills, linear external quotes, matching settlement,
+unrestricted offsetting sales, and no fees, spread, default or financing
+cost. Allow zero quotes. The unrestricted external venue may itself
+admit weak arbitrage at a zero price. The exercise prices a specified
+offset trade and does not optimize other trades at that venue.
+
+For $\delta>0$ and integer $K\ge0$, set $H=K\delta$. The admissible sets are
+\[
+ X=\{0,\delta,\ldots,K\delta\}^I,\qquad
+ P_m=\{p\in\D:mp_i\le1\ \text{for all }i\},\qquad 1\le m\le n.
+\]
+Here $m$ is an integer. The tick applies to inventory. Cash is exact.
+The limit is on cumulative inventory from the opening, so splitting an
+order cannot relax it. For $0\le\theta\le1$ we seek
+$\max_{p\in P_m,x\in X}J_\theta(p,x)$. Maximization includes the quote.
+A particular external book can yield a smaller opportunity.
+
+\begin{center}
+\begin{tikzpicture}[x=.86cm,y=.43cm]
+\foreach \x/\h/\c in {0/4/rust,1/2/sea,2/2/sea,3/0/ink,4/0/ink,5/0/ink}{
+ \fill[\c!85] (\x,0) rectangle +(0.66,\h);
+ \node[below,font=\small] at (\x+.33,0) {\pgfmathparse{int(\x+1)}\pgfmathresult};}
+\draw[ink] (-.25,0)--(5.95,0);
+\draw[dashed,ink!50] (-.25,4)--(5.95,4);
+\draw[<->,rust] (2.98,2)--node[right] {$d$}(2.98,4);
+\node[left] at (-.25,4) {$H$};
+\node[left] at (-.25,2) {$H-d$};
+\node[align=left,anchor=west,text width=6.2cm,font=\small] at (6.55,2)
+{The offset quote is uniform on the first three states. Lowering the two
+secondary positions raises peak loss and increases the gap $L-A$.};
+\end{tikzpicture}
+\end{center}
+\fig{\textbf{Figure 1.} A feasible position for $m=3$ and $K=4$. The horizontal
+axis indexes claims. The gap $d$ ranges from zero to $H$.}
+
+\pg{The regular Savage representation}
+We use rewards, so a truthful report maximizes expected score. For
+each report $q\in\D$, let $M_q$ be the set of states with finite score.
+Regularity means $\operatorname{supp}q\subseteq M_q$. Outside $M_q$ the
+reward is $-\infty$. Its finite coordinates are denoted by $S_i(q)$.
+Use any real placeholders elsewhere. The expectation $s(p,q)$ equals
+$\ip{p}{S(q)}$ if $\operatorname{supp}p\subseteq M_q$, and $-\infty$
+otherwise. Call the former pair usable. Write $G(p)=s(p,p)$.
+
+A supporting vector $g(q)$ on $M_q$ satisfies, for all usable pairs,
+\begin{equation}
+ G(p)\ge G(q)+\ip{p}{g(q)}-\ip{q}{g(q)}. \label{support}
+\end{equation}
+An excluded coordinate has infinite downward slope. Restricting the
+inequality to usable pairs implements exactly this convention. In
+particular, no indeterminate product $0\cdot(-\infty)$ occurs.
+
+\begin{thm}[Savage representation, regular categorical version]
+A rule is proper, meaning $s(p,q)\le s(p,p)$ for every pair, if and only
+if there exist a real convex $G$ on $\D$ and supports as in
+\eqref{support} with
+\begin{equation}
+ S_i(q)=G(q)+g_i(q)-\ip{q}{g(q)}\qquad(i\in M_q). \label{rep}
+\end{equation}
+Strict propriety, requiring strict inequality whenever $p\ne q$, is
+equivalent to the same representation with strictly convex $G$.
+\end{thm}
+\begin{proof}
+Choose $G$ as above and $g=S$ on finite coordinates. Propriety gives
+\eqref{support} and normalization gives \eqref{rep}. At
+$r=tp+(1-t)q$ with $0<t<1$, regularity makes both $(p,r)$ and $(q,r)$
+usable. Consequently
+\[
+ G(r)=t s(p,r)+(1-t)s(q,r)\le tG(p)+(1-t)G(q).
+\]
+For distinct endpoints under a strict rule at least one comparison is
+strict. Conversely \eqref{rep} yields $s(p,p)=G(p)$ and
+\eqref{support} bounds every usable deviation. If equality holds at
+distinct $p,q$, the affine support at $q$ also touches at $p$. Their
+midpoint is usable against $q$ and must lie weakly above the chord,
+contradicting strict convexity. Unusable deviations have bottom reward.
+\end{proof}
+
+This is the regular formulation of Gneiting and Raftery
+\cite[Theorem 2]{gr}, following Savage \cite{savage}. The mask matters
+for the logarithmic rule. Finite scores are the special case $M_q=I$.
+Even there the vector $g(q)$ may be nonunique. Adding a common constant
+to its coordinates preserves the normalized reward.
+\key{\code{regular_savage}, \code{regular_savage_strict}, \code{savage}, \code{savage_strict}.}
+
+\pg{Regret, resolution and three strict rules}
+For finite rewards, define the generalized Bregman divergence by
+\[
+ D_g(p,q)=G(p)-G(q)-\ip{p-q}{g(q)}=G(p)-s(p,q).
+\]
+The last equality follows by summing \eqref{rep}. It gives a monetary
+incentive margin when rewards are money and utility is linear. The same
+formula holds on usable pairs of a regular rule. A missed support incurs
+infinite regret.
+
+\begin{prop}[Finite forecast decomposition]
+Group observations by distinct forecast $q_j$. Let $w_j$ be bin
+frequencies summing to one, $p_j$ the corresponding conditional laws
+and $u=\sum_j w_jp_j$. For finite scores,
+\[
+ \sum_j w_js(p_j,q_j)
+ =G(u)+\underbrace{\sum_j w_jD_g(p_j,u)}_{\text{resolution}}
+      -\underbrace{\sum_j w_jD_g(p_j,q_j)}_{\text{calibration loss}}.
+\]
+\end{prop}
+\begin{proof}
+Subtract the two divergences in each bin. The terms $G(p_j)$ cancel.
+Linearity gives $\sum_jw_js(p_j,u)=s(u,u)=G(u)$.
+\end{proof}
+The refinement term $\sum_j w_jG(p_j)$ equals baseline plus resolution.
+For a strict score calibration loss vanishes exactly when every occupied
+bin reports its conditional law. This is the finite partition version
+of the decomposition discussed by Bröcker \cite{brocker}.
+
+\paragraph{Quadratic.} Use $S_i(q)=2q_i-\|q\|_2^2$, a constant shift of
+the negative multicategory Brier loss \cite{brier}. Expanding squares
+gives $D(p,q)=\sum_i(p_i-q_i)^2$, a sharp global margin.
+
+\paragraph{Spherical.} Write $v(p)=p/\|p\|_2$ and set $S(q)=v(q)$.
+Every probability vector has positive norm. Both normalized vectors are
+unit vectors, giving
+\[
+ G(p)-s(p,q)=\tfrac12\|p\|_2\,\|v(p)-v(q)\|_2^2.
+\]
+Equality forces proportional laws and hence identical laws by unit mass.
+
+\paragraph{Logarithmic.} Set $S_i(q)=\log q_i$ on $q_i>0$. For a usable
+pair, $p_i\log q_i\le p_i\log p_i+q_i-p_i$. For $p_i>0$ this is the
+tangent inequality for $\log(q_i/p_i)$. For $p_i=0$ it reads
+$0\le q_i$. Either is strict if the coordinates differ. Summation proves
+strict propriety, including the boundary by the unusable-pair convention.
+\key{\code{bregman}, \code{calibration}, \code{brier_strict}, \code{spherical_strict}, \code{elog_strict}.}
+
+\pg{Conjugate costs and market scoring}
+For $D\subseteq\D$ define a dual pair $(G,C)$ by requiring
+\begin{equation}
+ C(x)=\max_{p\in D}\{\ip{p}{x}-G(p)\} \label{dual}
+\end{equation}
+with a unique maximizing law at every $x$. Call the maximizing pair
+$(p,x)$ a contact. Uniqueness concerns the law at $x$. Several
+inventories may support the same law.
+
+\begin{thm}[Normalized duality]
+A finite rule $S$ is strictly proper on $\D$ if and only if its truthful
+reward $G$ admits a dual cost on $D=\D$ satisfying $C(S(p))=0$ for every
+$p$. That cost is unique. Conversely, for any dual pair admitting a
+contact $X(p)$ for every $p\in D$, the score
+$X_i(p)-C(X(p))$ is strictly proper on $D$ with truthful reward $G(p)$.
+\end{thm}
+\begin{proof}
+For a strict finite rule $G$ is strictly convex. It is the supremum of
+the continuous linear functions $p\mapsto\ip{p}{S(q)}$. In detail, the
+function indexed by $q=p$ touches there and bounds $G$ below everywhere,
+giving lower semicontinuity even on the boundary. Thus the objective in
+\eqref{dual} is upper semicontinuous on a compact simplex and strictly
+concave. At $S(p)$ its maximum is zero by propriety. Conversely, zero
+cost makes $(p,S(p))$ a contact. Uniqueness excludes equality by any
+other law. In the general recovery statement, contact gives
+$G(p)=\max_x(\ip{p}{x}-C(x))$, and the maximum at another report's
+contact is strictly smaller when evaluated under $p$.
+\end{proof}
+
+In a market scoring rule \cite{hanson}, a trade between reports pays
+the difference of their scores. Trading between the corresponding
+contacts gives exactly this payoff. The envelope is convex and
+$C(x+a\mathbf1)=C(x)+a$ since each law has mass one. Cost differences
+telescope on every path. These facts specialize the connection studied
+in \cite{cv,acv}. Recovery requires a choice of contacts, so the
+equivalence does not assert uniqueness of the rule for a given cost.
+
+At the opening contact $p$ for $y$, the gain
+$g_i=x_i-y_i-C(x)+C(y)$ satisfies $\ip{p}{g}\le0$. It cannot be positive
+in all states. If $p$ has full support, $g\ge0$ forces $g=0$. On the
+closed simplex a vertex comparison gives the exact bound
+\[
+ g_i\le G(e_i)-y_i+C(y),\qquad\text{with equality at }x=S(e_i).
+\]
+There are finitely many vertices, hence a finite worst case. Boundary
+prices can leave zero-cost improvements in states of zero price.
+For example, with the quadratic rule on two states the cost of $(1,-1)$
+is zero by normalization. Lowering the second coordinate to $-2$ keeps
+the cost zero by the envelope and contact at $e_1$. The reverse trade
+therefore pays $(0,1)$ for free.
+\key{\code{duality}, \code{recover}, \code{reverse_dual}, \code{no_free_lunch}, \code{loss_attained}.}
+
+\pg{Logarithmic markets and exact attainment}
+For $D=\D^\circ$ (all coordinates positive), take
+$G_b(p)=b\sum_i p_i\log p_i$. Put $Z(x)=\sum_i e^{x_i/b}$ and
+$\pi_i(x)=e^{x_i/b}/Z(x)$. Direct normalization gives
+\begin{equation}
+ b\log\pi_i(x)=x_i-C_b(x),\qquad
+ \pi(b\log p)=p. \label{soft}
+\end{equation}
+Strict propriety of the logarithmic rule implies
+$\ip{p}{x}-G_b(p)\le C_b(x)$, with equality exactly at $p=\pi(x)$.
+This constructs the dual directly on an open domain where a compactness
+argument would fail. Trading between $b\log p$ and $b\log q$ pays
+$b\log(q_i/p_i)$. Full support rules out a free lunch at this venue.
+
+\begin{thm}[Loss and its domain]
+For any state $i$ the least upper bound of $L_i(x)$ over finite
+inventories is $b\log n$. For $n>1$ no finite inventory attains it. In
+the extended score market the winning coordinate at $e_i$ attains this
+amount. For $n=1$ the loss is always zero.
+\end{thm}
+\begin{proof}
+At zero the cost is $b\log n$. Equation \eqref{soft} gives
+$L_i(x)=b\log n+b\log\pi_i(x)$. For $n>1$ at least one other
+coordinate is positive, so $\pi_i(x)<1$. Given $u<b\log n$, let
+$t=\exp((u-b\log n)/b)$ and choose
+$p=t e_i+(1-t)\pi(0)$. Then $p$ has full support and $p_i>t$.
+The finite position $b\log p$ earns more than $u$ in state $i$.
+On the boundary the winning score uses $\log 1=0$, proving equality.
+\end{proof}
+The boundary statement evaluates the winning coordinate only. Other
+coordinates of that report have reward $-\infty$. Using ordinary
+real arithmetic to evaluate $\log 0$ would give a spurious market.
+
+\paragraph{Depth at a fixed inventory.}
+Write $R(p)=\sum_i p_i\log p_i+\log n$. For $0<b<c$, evaluate the
+depth-$b$ envelope at the depth-$c$ optimizer $q=\pi_c(x)$. Then
+\[
+ [C_b(x)-C_b(0)]-[C_c(x)-C_c(0)]\ge(c-b)R(q).
+\]
+The right side is positive if $x$ is nonconstant, by strict propriety
+against the uniform law. Thus both $L_i$ and $A$ increase strictly with
+depth for every nonflat trade, including trades with negative profit.
+For a constant position the change is zero by cash translation.
+\key{\code{lmsr_dual}, \code{log_trade}, \code{finite_strict}, \code{exact_sup},
+\code{boundary_attainment}, \code{liquidity}.}
+
+\pg{Sharp bounds for each party}
+Define
+\[
+ B_m=m+(n-m)e^{-H/b},\qquad F_m=b\log(n/B_m).
+\]
+The two extremes of the risk problem have a short proof that also
+quantifies the cost of departing from an optimizer.
+
+\begin{thm}[Separate sharp envelopes]
+For any $1\le m\le n$,
+\[
+ \max_{p\in P_m,\,x\in X} A(p,x)=F_m,\qquad
+ \max_{x\in X} L(x)=F_1.
+\]
+Both values are unchanged if the grid is relaxed to the entire box
+$[0,H]^I$. Both are strictly increasing in $b$ for $H>0$ and $m<n$.
+For $m=n$ the maximum hedge profit is zero.
+\end{thm}
+\begin{proof}
+Set $\mu=\ip{p}{x}$, $z_i=(x_i-\mu)/b$, $w_i=mp_i$ and $E=e^{-H/b}$.
+Since $0\le\mu\le H$, we have $z_i\ge-H/b$. Direct expansion gives
+\begin{align}
+ n e^{-A/b}&=\sum_i e^{z_i}=B_m+\sum_i R_i,\label{residual}\\
+ R_i&=w_i(e^{z_i}-1-z_i)+(1-w_i)(e^{z_i}-E).\nonumber
+\end{align}
+Indeed $\sum_iw_i=m$ and $\sum_i w_i z_i=0$. Both summands are
+nonnegative by the tangent inequality for the exponential and the
+price cap. Thus $A\le F_m$. Choose any subset $T$ of size $m$, take
+$p$ uniform on $T$ and buy $H$ on $T$ and zero elsewhere. Every
+residual vanishes and the position is on the grid. Taking $p=e_i$ in
+the $m=1$ case proves the state bound and a singleton realizes it.
+For $m<n$ the block is nonconstant at positive span, so the strict
+depth comparison of Section 6 applies to the same optimizing trade at
+both depths.
+\end{proof}
+
+Equation \eqref{residual} gives the exact shortfall
+$F_m-A=b\log(1+\sum_iR_i/B_m)$. When $H>0$ and $m<n$, equality forces
+each positive $w_i$ to have $x_i=\mu$. Some $w_i<1$, so equality in the
+second part then requires $\mu=H$ and that coordinate to be zero.
+No weight can be strictly between zero and one. This explains why
+a block of exactly $m$ full positions is forced.
+
+Eliminating $E$ gives a direct relation between the two optimized
+risks when $n>1$,
+\[
+ e^{-F_m/b}=\frac{m-1}{n-1}+\frac{n-m}{n-1}e^{-F_1/b}.
+\]
+These maxima generally use different trades. The next question concerns
+their simultaneous exposure.
+\key{\code{slack_identity}, \code{profit_bound}, \code{tight}, \code{maker_bound}, \code{maker_tight}.}
+
+\pg{A finite formula for joint exposure}
+Assume $2\le m\le n$. Fix a peak state $i$, so $x_i=\max_j x_j$.
+For a gap $d\in\{0,\delta,\dots,H\}$ define
+\begin{align}
+ Z_d&=1+(n-m)e^{-H/b}+(m-1)e^{-d/b},\nonumber\\
+ \ell_d&=b\log(n/Z_d),\qquad
+ a_d=\ell_d-\alpha d,\qquad \alpha=(m-1)/m. \label{tiers}
+\end{align}
+The first term of $Z_d$ is the peak claim. The other terms correspond
+to claims at zero and at $H-d$. The difference between the peak loss
+and the locked-in gain is the average shortfall of the hedge portfolio
+from the peak.
+
+\begin{thm}[Joint grid frontier]\label{joint}
+For $0\le\theta\le1$ the exact support value is
+\begin{equation}
+ \max_{p\in P_m,\,x\in X} J_\theta(p,x)
+ =\max_{0\le k\le K,\ k\in\mathbb Z}
+   \big\{\ell_{k\delta}-\theta\alpha k\delta\big\}.\label{front}
+\end{equation}
+The formula holds with any prescribed peak state. For each maximizing
+gap $d$, select a set $T$ of size $m$ containing $i$. Quote uniformly
+on $T$. Buy $H$ at $i$, $H-d$ at the remaining members of $T$ and
+zero elsewhere. This trade has loss $\ell_d$ and hedge profit $a_d$.
+\end{thm}
+
+\paragraph{Attainment.}
+The specified position has integral levels $K,K-k,0$. Dividing
+its exponential sum by $e^{H/b}$ gives $Z_d$. Its mean under the
+specified quote is $H-\alpha d$. Substitution gives both coordinates
+of \eqref{tiers}. In particular $k=0$ attains the profit envelope and
+$k=K$ attains the loss envelope. For $m=1$, choose the quote on
+the peak itself and both coordinates equal $F_1$ at the optimal trade.
+
+\paragraph{Why equal secondary positions suffice.}
+When the price cap binds on exactly $m$ states, one might try rounding
+a continuous optimum by allocating some claims to each neighboring
+level. The issue is that averaging positions can leave the grid.
+The proof instead averages the denominators of feasible candidate
+trades. Concavity of the logarithm gives the necessary direction after
+negating the cost. Conditioning weights away from the peak also handles
+external prices whose largest coordinate is strictly below the cap.
+
+Equation \eqref{front} determines all nonnegative support directions of
+the attainable pairs $(L,A)$. It need not enumerate all undominated
+points in a nonconvex set. For $m=n$ the hedge is uniform and $A\le0$.
+The support problem remains informative because the state loss can be
+positive even then.
+\key{\code{tier_grid}, \code{tier_peak}, \code{tier_relative}, \code{tier_gap},
+\code{joint_tight}, \code{joint_max}.}
+
+\pg{Proof of the joint upper bound}
+Take an arbitrary feasible pair with peak $i$. For $j\ne i$ let
+\[
+ d_j=x_i-x_j,\qquad v_j=\frac{p_j}{1-p_i},\qquad
+ y_j=e^{-d_j/b},\qquad E=e^{-H/b}.
+\]
+The peak may be tied. Each $d_j$ is on the same grid because the
+larger tick count minus the smaller is an integer between zero and
+$K$. Since $mp_i\le1$ and $m>1$, the denominator $1-p_i$ is strictly
+positive. The weights sum to one over $j\ne i$ and
+\begin{equation}
+ (m-1)v_j\le mp_j\le1.\label{weights}
+\end{equation}
+
+\begin{lem}[Two conditional comparisons]
+With $Z=1+\sum_{j\ne i}y_j$, the actual peak-relative denominator,
+\[
+ \sum_{j\ne i}v_jZ_{d_j}\le Z,\qquad
+ \alpha\sum_{j\ne i}v_jd_j\le x_i-\ip{p}{x}.
+\]
+\end{lem}
+\begin{proof}
+Each $y_j$ is at least $E$. Since $(m-1)v_j$ lies in the unit
+interval, replacing the complementary weight by a contribution at
+$E$ gives
+\[
+ y_j\ge(m-1)v_jy_j+\big[1-(m-1)v_j\big]E.
+\]
+Sum and add the peak contribution. The total coefficient on $E$ is
+$(n-1)-(m-1)=n-m$. This gives the first assertion by \eqref{tiers}.
+Multiply \eqref{weights} by $d_j/m$ and sum for the second.
+\end{proof}
+
+\begin{proof}[Completion of Theorem \ref{joint}]
+The logarithm is increasing and concave on positive arguments. Thus
+$\log Z\ge\log\sum_j v_jZ_{d_j}\ge\sum_j v_j\log Z_{d_j}$, where sums
+omit $i$. With $b>0$ and $\theta\ge0$ the lemma yields
+\begin{align*}
+ J_\theta&=b(\log n-\log Z)-\theta(x_i-\ip{p}{x})\\
+ &\le\sum_{j\ne i}v_j\big[\ell_{d_j}-\theta\alpha d_j\big]
+ \le\max_{0\le k\le K}\big[\ell_{k\delta}-\theta\alpha k\delta\big].
+\end{align*}
+The constructed trades attain every candidate value. The right side
+is independent of $i$, completing the maximization.
+\end{proof}
+The same calculation works with $\theta>1$ when $i$ must be a peak.
+The interpretation as a nonnegative combination of risks uses
+$\theta\le1$. No independence assumption on the $n$ securities enters
+the proof. Their unit payouts concern mutually exclusive outcomes.
+\paragraph{Strictly positive external prices.}
+Let $V$ be the optimum on the closed quote set. Keep its inventory
+fixed and replace its quote $p$ by $(1-t)p+tq$ for a full-support capped
+quote $q$, such as the uniform law. The cap persists and the value
+is $(1-t)V+tW$ with $W$ the value at $q$. As $t$ tends to zero the
+values approach $V$. Thus excluding external zero prices preserves the
+supremum. It can remove attainment, as the equality conditions in
+Section 7 show for pure profit when $m<n$ and $H>0$.
+\key{\code{conditional_weights}, \code{denominator_bound}, \code{gap_bound},
+\code{average_log}, \code{grid_gap}, \code{joint_upper}, \code{positive_sup}.}
+
+\pg{Depth, tick thresholds and risk budgets}
+For two feasible gaps $d<e$ write
+\[
+ T_{d,e}(b)=\frac{b\,[\log Z_d-\log Z_e]}{\alpha(e-d)}.
+\]
+The larger gap weakly dominates the smaller in \eqref{front} exactly
+when $\theta\le T_{d,e}(b)$. This follows by subtraction and division
+by a positive number. Checking all pairs with one selected gap gives
+a closed interval of supporting weights for that trade, including
+endpoint ties. It also gives a direct test at any quoted depth.
+
+For intuition, extend the candidate formula smoothly in $d$. With
+$B=1+(n-m)e^{-H/b}$, its loss derivative is
+\[
+ \ell'_d=\frac{(m-1)e^{-d/b}}{B+(m-1)e^{-d/b}}.
+\]
+It decreases strictly and never exceeds $\alpha$. Hence adjacent
+thresholds decrease with gap. The optimal tick count steps down as
+more weight is placed on certain profit. This derivative argument
+interprets the pairwise formula. The finite proof needs no calculus.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.89\linewidth,height=5.6cm,domain=0:1,samples=2,
+ xmin=0,xmax=1,ymin=0,ymax=1.62,axis lines=left,
+ xlabel={weight on hedged profit $\theta$},ylabel={joint value},
+ tick label style={font=\small},grid=major,grid style={black!8},
+ legend style={at={(.97,.95)},anchor=north east,font=\small,draw=none}]
+\foreach \j in {0,1,2,3,4}{
+ \addplot[thin,ink!45,forget plot] {ln(6/(1+3/16+2*2^(-\j)))-x*2*\j*ln(2)/3};
+}
+\addplot[very thick,sea,samples=201] {max(ln(32/17),ln(96/35)-x*2*ln(2)/3,
+ ln(32/9)-x*4*ln(2)/3,ln(96/23)-x*2*ln(2),ln(32/7)-x*8*ln(2)/3)};
+\addlegendentry{optimal value}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\fig{\textbf{Figure 2.} Five feasible candidate lines for $n=6$, $m=3$,
+$K=4$, $\delta=\log 2$, $b=1$. Each segment of the upper envelope comes
+from one integer gap. Plot sampling is illustrative.}
+
+For $m<n$ and $H>0$ all attaining tiers are nonconstant. Increasing
+$b$ strictly increases their joint values by Section 6, so it strictly
+increases their maximum. A budget $U$ is feasible exactly when
+$Z_{k\delta}\ge n\exp[-(U+\theta\alpha k\delta)/b]$ for each $k$.
+These inequalities combine an exact depth test with the actual
+position limit. Replacing the envelope by $b\log n$ would discard both
+the tick constraint and the offsetting quote.
+\key{\code{crossover}, \code{candidate_liquidity}, \code{frontier_strict}, \code{joint_liquidity}.}
+
+\pg{An exact example and independent checks}
+Use the parameters of Figure 2. Since $e^{\delta/b}=2$, write
+$M_j=e^{\ell_{j\delta}}=96/(19+32\cdot2^{-j})$ and
+$P_j=e^{3a_{j\delta}}=M_j^3/2^{2j}$. For a weight $t/4$ with
+$t\in\{0,1,2,3,4\}$, maximizing the objective is equivalent to
+maximizing $M_j^{3(4-t)}P_j^t$. All entries below are exact.
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Gap ticks $j$ & Selected levels & $M_j$ & $P_j$ & Winning weight\\
+\midrule
+0 & $(4,4,4)$ & $32/17$ & $32768/4913$ & $1$\\
+1 & $(4,3,3)$ & $96/35$ & $221184/42875$ & $3/4$\\
+2 & $(4,2,2)$ & $32/9$ & $2048/729$ & $1/2$\\
+3 & $(4,1,1)$ & $96/23$ & $13824/12167$ & $1/4$\\
+4 & $(4,0,0)$ & $32/7$ & $128/343$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\fig{\textbf{Table 1.} Each last-column entry is one supporting weight.
+The remaining three positions are zero. The external quote puts mass
+$1/3$ on each selected state.}
+
+The loss-maximizing trade actually loses money on the external hedge
+since $P_4<1$. At equal weights the optimum trades off the two risks.
+It buys the peak security to the cap and two others halfway, with
+$L=\log(32/9)$ and $A=\frac13\log(2048/729)$.
+
+\paragraph{Exhaustive arithmetic.}
+The independent verifier enumerates $n=2,\ldots,5$, all integer $m$,
+$K=0,\ldots,3$, and $r=e^{\delta/b}$ in $\{3/2,2,3\}$. For each grid
+point $k$ and quote $p=a/D$, it evaluates the unreduced objective via
+\[
+ e^{4D J_{t/4}/b}=
+ \left(\frac{n}{\sum_jr^{k_j}}\right)^{4D}
+ r^{(4-t)D\max_j k_j+t\sum_j a_j k_j}.
+\]
+It takes $D=m$, or $2m$ for $n\le4$ and $K\le2$, enumerating all capped
+quotes with that denominator. Equal integer inner products are grouped.
+The resulting 736,200 weighted evaluations give 840 maxima, all equal
+to the reduced formula. The real-valued theorem covers every admissible
+quote, including irrational coordinates.
+
+The score checks use denominator five and $n=2,3,4$. Squaring compares
+nonnegative spherical rewards, and integer power products compare
+expected log scores. Of 3,613 ordered pairs, 2,510 involve a missed
+support. Further checks cover 414 decompositions, 6,368 statewise
+paths and 1,360 comparisons across three depths. The finite tests
+exercise implementation and normalization independently of Lean.
+
+\pg{Scope and reproducibility}
+\paragraph{What is added.}
+The scoring representation, score decomposition, conjugate pricing
+and unrestricted logarithmic loss are foundations from the literature.
+Our contribution is the finite support formula \eqref{front} for
+simultaneous state loss and externally hedged profit, together with
+the conditional reduction, exact capped-price residual and grid
+witnesses. The reduction depends on symmetry at the opening and the
+ability to choose any capped quote. A fixed quote, uneven initial
+prices or a restriction on total capital changes the problem. We make no universal priority claim.
+
+\paragraph{Formal boundary.}
+Seven modules contain 100 proved statements. The assumption ledger
+maps each to its economic domain. The regular-score proof uses a
+finite-coordinate mask and an extended expectation. Compact duality
+uses real scores on the closed simplex. The logarithmic market instead
+uses explicit positive contacts. The kernel checks the support
+inequality, greatest-value witness, pairwise threshold and strict
+depth comparison. The derivative discussion, equality classification
+following \eqref{residual}, economic interpretations and plotting are
+paper deductions. A formal proof of an identity does not validate the
+assumed liquidity of another venue.
+
+\paragraph{Reproduction.}
+Run \code{./build.sh} with the pinned Lean and Mathlib release 4.33.1,
+Python and the cached Tectonic bundle described in the README. The
+build regenerates the axiom report, exact checks, this paper and the
+checksum manifest. All declarations use only the standard principles
+of propositional extensionality, classical choice and quotient soundness.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{acv} J. Abernethy, Y. Chen and J. Wortman Vaughan (2013).
+\href{https://doi.org/10.1145/2465769.2465777}{Efficient market making via convex optimization, and a connection to online learning}.
+\textit{ACM Transactions on Economics and Computation} 1(2), article 12, 1--39.
+\bibitem{brier} G. W. Brier (1950).
+\href{https://doi.org/fp62r6}{Verification of forecasts expressed in terms of probability}.
+\textit{Monthly Weather Review} 78(1), 1--3.
+\bibitem{brocker} J. Bröcker (2009).
+\href{https://doi.org/10.1002/qj.456}{Reliability, sufficiency, and the decomposition of proper scores}.
+\textit{Quarterly Journal of the Royal Meteorological Society} 135, 1512--1519.
+\bibitem{cv} Y. Chen and J. Wortman Vaughan (2010).
+\href{https://doi.org/10.1145/1807342.1807372}{A new understanding of prediction markets via no-regret learning}.
+\textit{Proceedings of the 11th ACM Conference on Electronic Commerce}, 189--198.
+\bibitem{gr} T. Gneiting and A. E. Raftery (2007).
+\href{https://doi.org/10.1198/016214506000001437}{Strictly proper scoring rules, prediction, and estimation}.
+\textit{Journal of the American Statistical Association} 102, 359--378.
+\bibitem{hanson} R. Hanson (2003).
+\href{https://mason.gmu.edu/~rhanson/combobet.pdf}{Combinatorial information market design}.
+\textit{Information Systems Frontiers} 5(1), 107--119.
+\bibitem{savage} L. J. Savage (1971).
+\href{https://doi.org/10.2307/2284229}{Elicitation of personal probabilities and expectations}.
+\textit{Journal of the American Statistical Association} 66, 783--801.
+\end{thebibliography}
+\endgroup
+\end{document}
